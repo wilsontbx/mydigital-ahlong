@@ -1,0 +1,611 @@
+@import "tailwindcss";
+
+/*
+ * Dark mode follows the `.dark` class that next-themes puts on <html>, not the
+ * OS media query (Tailwind v4's default). Without this, the in-app toggle and
+ * the `dark:` utilities disagree whenever the OS theme differs from the app's.
+ */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Semantic colour tokens. Components use these (bg-surface, text-fg-muted, …)
+ * instead of light/dark gray pairs, so each theme is tuned in one place.
+ * Light-mode text colours are checked for WCAG AA (4.5:1) on both canvas and surface.
+ */
+/* Vibrant & friendly: mint-tinted canvas, green brand, saturated accents. */
+:root {
+  --canvas: #eef6f2;
+  --surface: #ffffff;
+  --surface-muted: #eef3f1;
+  --surface-hover: #f4f8f6;
+  --line: #dce7e2;
+  --line-strong: #c3d3cc;
+
+  --fg: #0f1f1a;
+  --fg-2: #2f403a;
+  --fg-muted: #51625b;
+  --fg-subtle: #94a39d; /* icons & placeholders only — not for text people need to read */
+
+  --accent: #047857;
+  --accent-solid: #047857;
+  --accent-solid-hover: #065f46;
+  --on-accent: #ffffff;
+  --accent-soft: #e3f7ee;
+  --accent-line: #10b981;
+
+  --brand-from: #047857;
+  --brand-to: #0f766e;
+  --brand-glow: #34d399;
+
+  --positive: #047857;
+  --positive-soft: #e3f7ee;
+  --owe: #c2410c;
+  --owe-soft: #fff1e6;
+  --danger: #b91c1c;
+  --danger-soft: #fef2f2;
+  --info: #1d4ed8;
+  --info-soft: #e8f0ff;
+
+  --shadow-card: 0 1px 2px rgb(15 50 40 / 0.05), 0 2px 8px rgb(15 50 40 / 0.06);
+  --tooltip-shadow: 0 8px 24px rgb(15 50 40 / 0.14);
+}
+
+.dark {
+  --canvas: #08110e;
+  --surface: #0f1b17;
+  --surface-muted: #16251f;
+  --surface-hover: #132219;
+  --line: #1e302a;
+  --line-strong: #2b4239;
+
+  --fg: #ecf5f1;
+  --fg-2: #c9d8d2;
+  --fg-muted: #93a69e;
+  --fg-subtle: #5f746c;
+
+  --accent: #34d399;
+  --accent-solid: #10b981;
+  --accent-solid-hover: #34d399;
+  --on-accent: #022c22;
+  --accent-soft: rgb(16 185 129 / 0.15);
+  --accent-line: #10b981;
+
+  --brand-from: #065f46;
+  --brand-to: #134e4a;
+  --brand-glow: #10b981;
+
+  --positive: #34d399;
+  --positive-soft: rgb(16 185 129 / 0.15);
+  --owe: #fb923c;
+  --owe-soft: rgb(249 115 22 / 0.14);
+  --danger: #f87171;
+  --danger-soft: rgb(239 68 68 / 0.14);
+  --info: #60a5fa;
+  --info-soft: rgb(59 130 246 / 0.15);
+
+  --shadow-card: 0 0 0 0 transparent;
+  --tooltip-shadow: 0 8px 24px rgb(0 0 0 / 0.5);
+}
+
+/*
+ * Colour themes ("palettes"), chosen in Profile & settings and stored per device.
+ * Mint (the :root / .dark tokens above) is the default. Each palette overrides the same
+ * tokens for light and dark; the dark selector is more specific so it wins in dark mode.
+ * "Positive" (money coming to you) stays green and "owe" stays warm in every palette,
+ * so balances read the same whatever the theme.
+ */
+
+/* Clean — the original look: neutral greys, white cards, emerald touches, graphite header. */
+html[data-palette="clean"] {
+  --canvas: #f9fafb;
+  --surface: #ffffff;
+  --surface-muted: #f3f4f6;
+  --surface-hover: #f9fafb;
+  --line: #e5e7eb;
+  --line-strong: #d1d5db;
+  --fg: #111827;
+  --fg-2: #374151;
+  --fg-muted: #5b6370;
+  --fg-subtle: #9ca3af;
+  --accent: #047857;
+  --accent-solid: #047857;
+  --accent-solid-hover: #065f46;
+  --on-accent: #ffffff;
+  --accent-soft: #ecfdf5;
+  --accent-line: #10b981;
+  --brand-from: #1f2937;
+  --brand-to: #374151;
+  --brand-glow: #10b981;
+  --positive: #047857;
+  --positive-soft: #e3f7ee;
+  --owe: #c2410c;
+  --owe-soft: #fff7ed;
+  --info: #1d4ed8;
+  --info-soft: #eff6ff;
+  --shadow-card: 0 1px 2px rgb(16 24 40 / 0.06);
+  --tooltip-shadow: 0 8px 24px rgb(16 24 40 / 0.12);
+}
+html.dark[data-palette="clean"] {
+  --canvas: #030712;
+  --surface: #1f2937;
+  --surface-muted: #273244;
+  --surface-hover: #253041;
+  --line: #374151;
+  --line-strong: #4b5563;
+  --fg: #f3f4f6;
+  --fg-2: #d1d5db;
+  --fg-muted: #9ca3af;
+  --fg-subtle: #6b7280;
+  --accent: #34d399;
+  --accent-solid: #10b981;
+  --accent-solid-hover: #34d399;
+  --on-accent: #022c22;
+  --accent-soft: rgb(16 185 129 / 0.15);
+  --accent-line: #10b981;
+  --brand-from: #111827;
+  --brand-to: #1f2937;
+  --brand-glow: #10b981;
+  --positive: #34d399;
+  --positive-soft: rgb(16 185 129 / 0.15);
+  --owe: #fb923c;
+  --owe-soft: rgb(249 115 22 / 0.14);
+  --info: #60a5fa;
+  --info-soft: rgb(59 130 246 / 0.15);
+  --shadow-card: 0 0 0 0 transparent;
+  --tooltip-shadow: 0 8px 24px rgb(0 0 0 / 0.5);
+}
+
+/* Ocean — cool blues and cyan. */
+html[data-palette="ocean"] {
+  --canvas: #edf3fb;
+  --surface: #ffffff;
+  --surface-muted: #e9f0f9;
+  --surface-hover: #f4f8fd;
+  --line: #d8e3f0;
+  --line-strong: #bccde2;
+  --fg: #0b1a2e;
+  --fg-2: #283a52;
+  --fg-muted: #4b5e77;
+  --fg-subtle: #93a3b8;
+  --accent: #1d4ed8;
+  --accent-solid: #1d4ed8;
+  --accent-solid-hover: #1e40af;
+  --on-accent: #ffffff;
+  --accent-soft: #e2ecff;
+  --accent-line: #3b82f6;
+  --brand-from: #1e40af;
+  --brand-to: #0e7490;
+  --brand-glow: #38bdf8;
+  --positive: #047857;
+  --positive-soft: #e3f7ee;
+  --owe: #c2410c;
+  --owe-soft: #fff1e6;
+  --info: #6d28d9;
+  --info-soft: #f1eafe;
+  --shadow-card: 0 1px 2px rgb(15 35 70 / 0.05), 0 2px 8px rgb(15 35 70 / 0.06);
+  --tooltip-shadow: 0 8px 24px rgb(15 35 70 / 0.14);
+}
+html.dark[data-palette="ocean"] {
+  --canvas: #060c17;
+  --surface: #0d1625;
+  --surface-muted: #142037;
+  --surface-hover: #111c30;
+  --line: #1d2b44;
+  --line-strong: #2a3d5d;
+  --fg: #eaf1fb;
+  --fg-2: #c5d3e8;
+  --fg-muted: #8fa2bf;
+  --fg-subtle: #5a6d8a;
+  --accent: #7cb4ff;
+  --accent-solid: #60a5fa;
+  --accent-solid-hover: #93c5fd;
+  --on-accent: #04122b;
+  --accent-soft: rgb(59 130 246 / 0.17);
+  --accent-line: #3b82f6;
+  --brand-from: #1e3a8a;
+  --brand-to: #0c4a6e;
+  --brand-glow: #3b82f6;
+  --positive: #34d399;
+  --positive-soft: rgb(16 185 129 / 0.15);
+  --owe: #fb923c;
+  --owe-soft: rgb(249 115 22 / 0.14);
+  --info: #a78bfa;
+  --info-soft: rgb(139 92 246 / 0.16);
+  --shadow-card: 0 0 0 0 transparent;
+  --tooltip-shadow: 0 8px 24px rgb(0 0 0 / 0.5);
+}
+
+/* Warm — peach and cream, orange-to-rose header. */
+html[data-palette="warm"] {
+  --canvas: #fcede1;
+  --surface: #fffdfb;
+  --surface-muted: #f9e4d4;
+  --surface-hover: #fdf3ea;
+  --line: #f0d9c6;
+  --line-strong: #e2c0a5;
+  --fg: #24140c;
+  --fg-2: #47301f;
+  --fg-muted: #735544;
+  --fg-subtle: #b59a86;
+  --accent: #a8380b;
+  --accent-solid: #c2410c;
+  --accent-solid-hover: #9a3412;
+  --on-accent: #ffffff;
+  --accent-soft: #ffe4cc;
+  --accent-line: #f97316;
+  --brand-from: #c2410c;
+  --brand-to: #be185d;
+  --brand-glow: #fbbf24;
+  --positive: #047857;
+  --positive-soft: #e3f7ee;
+  --owe: #be123c;
+  --owe-soft: #ffe6eb;
+  --info: #1d4ed8;
+  --info-soft: #e8f0ff;
+  --shadow-card: 0 1px 2px rgb(80 30 10 / 0.05), 0 2px 8px rgb(80 30 10 / 0.06);
+  --tooltip-shadow: 0 8px 24px rgb(80 30 10 / 0.14);
+}
+html.dark[data-palette="warm"] {
+  --canvas: #150906;
+  --surface: #21130c;
+  --surface-muted: #2a1b14;
+  --surface-hover: #251811;
+  --line: #382419;
+  --line-strong: #4d3324;
+  --fg: #fbefe7;
+  --fg-2: #ecd6c7;
+  --fg-muted: #b89887;
+  --fg-subtle: #7d6152;
+  --accent: #fdba74;
+  --accent-solid: #fb923c;
+  --accent-solid-hover: #fdba74;
+  --on-accent: #2a1004;
+  --accent-soft: rgb(249 115 22 / 0.16);
+  --accent-line: #f97316;
+  --brand-from: #9a3412;
+  --brand-to: #9d174d;
+  --brand-glow: #f97316;
+  --positive: #34d399;
+  --positive-soft: rgb(16 185 129 / 0.15);
+  --owe: #fb7185;
+  --owe-soft: rgb(244 63 94 / 0.15);
+  --info: #93c5fd;
+  --info-soft: rgb(59 130 246 / 0.15);
+  --shadow-card: 0 0 0 0 transparent;
+  --tooltip-shadow: 0 8px 24px rgb(0 0 0 / 0.5);
+}
+
+/* Bold — black and white with an electric lime accent. Maximum contrast. */
+html[data-palette="bold"] {
+  --canvas: #f2f2ee;
+  --surface: #ffffff;
+  --surface-muted: #ebebe6;
+  --surface-hover: #f7f7f4;
+  --line: #dcdcd5;
+  --line-strong: #0a0a0a;
+  --fg: #0a0a0a;
+  --fg-2: #262626;
+  --fg-muted: #525252;
+  --fg-subtle: #a3a3a3;
+  --accent: #3f6212;
+  --accent-solid: #0a0a0a;
+  --accent-solid-hover: #262626;
+  --on-accent: #ffffff;
+  --accent-soft: #ecfccb;
+  --accent-line: #65a30d;
+  --brand-from: #0a0a0a;
+  --brand-to: #1c1c1c;
+  --brand-glow: #a3e635;
+  --positive: #3f6212;
+  --positive-soft: #ecfccb;
+  --owe: #c2410c;
+  --owe-soft: #ffedd5;
+  --info: #1d4ed8;
+  --info-soft: #e8f0ff;
+  --shadow-card: 3px 3px 0 rgb(10 10 10 / 0.9);
+  --tooltip-shadow: 4px 4px 0 rgb(10 10 10 / 0.9);
+}
+html.dark[data-palette="bold"] {
+  --canvas: #000000;
+  --surface: #0f0f0f;
+  --surface-muted: #1a1a1a;
+  --surface-hover: #161616;
+  --line: #2a2a2a;
+  --line-strong: #525252;
+  --fg: #fafafa;
+  --fg-2: #d4d4d4;
+  --fg-muted: #a3a3a3;
+  --fg-subtle: #666666;
+  --accent: #bef264;
+  --accent-solid: #a3e635;
+  --accent-solid-hover: #bef264;
+  --on-accent: #0a0a0a;
+  --accent-soft: rgb(163 230 53 / 0.14);
+  --accent-line: #a3e635;
+  --brand-from: #1a2e05;
+  --brand-to: #0a0a0a;
+  --brand-glow: #a3e635;
+  --positive: #bef264;
+  --positive-soft: rgb(163 230 53 / 0.14);
+  --owe: #fb923c;
+  --owe-soft: rgb(249 115 22 / 0.14);
+  --info: #93c5fd;
+  --info-soft: rgb(59 130 246 / 0.15);
+  --shadow-card: 0 0 0 1px rgb(163 230 53 / 0.08);
+  --tooltip-shadow: 0 8px 24px rgb(0 0 0 / 0.7);
+}
+
+/* Berry — violet and pink. */
+html[data-palette="berry"] {
+  --canvas: #f6f0fb;
+  --surface: #ffffff;
+  --surface-muted: #f1e8f8;
+  --surface-hover: #faf6fd;
+  --line: #e6daf1;
+  --line-strong: #d1bfe5;
+  --fg: #1a0f2b;
+  --fg-2: #3a2a52;
+  --fg-muted: #5e4f77;
+  --fg-subtle: #a596bc;
+  --accent: #7c3aed;
+  --accent-solid: #7c3aed;
+  --accent-solid-hover: #6d28d9;
+  --on-accent: #ffffff;
+  --accent-soft: #f0e7ff;
+  --accent-line: #8b5cf6;
+  --brand-from: #6d28d9;
+  --brand-to: #be185d;
+  --brand-glow: #f0abfc;
+  --positive: #047857;
+  --positive-soft: #e3f7ee;
+  --owe: #c2410c;
+  --owe-soft: #fff1e6;
+  --info: #1d4ed8;
+  --info-soft: #e8f0ff;
+  --shadow-card: 0 1px 2px rgb(50 20 80 / 0.05), 0 2px 8px rgb(50 20 80 / 0.06);
+  --tooltip-shadow: 0 8px 24px rgb(50 20 80 / 0.14);
+}
+html.dark[data-palette="berry"] {
+  --canvas: #0d0816;
+  --surface: #170f24;
+  --surface-muted: #221733;
+  --surface-hover: #1d132c;
+  --line: #2c1f42;
+  --line-strong: #3d2c5a;
+  --fg: #f3ecfd;
+  --fg-2: #d8cbef;
+  --fg-muted: #a596c2;
+  --fg-subtle: #6b5c88;
+  --accent: #c4b5fd;
+  --accent-solid: #a78bfa;
+  --accent-solid-hover: #c4b5fd;
+  --on-accent: #1e0b3a;
+  --accent-soft: rgb(139 92 246 / 0.18);
+  --accent-line: #8b5cf6;
+  --brand-from: #5b21b6;
+  --brand-to: #831843;
+  --brand-glow: #a855f7;
+  --positive: #34d399;
+  --positive-soft: rgb(16 185 129 / 0.15);
+  --owe: #fb923c;
+  --owe-soft: rgb(249 115 22 / 0.14);
+  --info: #93c5fd;
+  --info-soft: rgb(59 130 246 / 0.15);
+  --shadow-card: 0 0 0 0 transparent;
+  --tooltip-shadow: 0 8px 24px rgb(0 0 0 / 0.5);
+}
+
+@theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
+
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-surface-hover: var(--surface-hover);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+
+  --color-fg: var(--fg);
+  --color-fg-2: var(--fg-2);
+  --color-fg-muted: var(--fg-muted);
+  --color-fg-subtle: var(--fg-subtle);
+
+  --color-accent: var(--accent);
+  --color-accent-solid: var(--accent-solid);
+  --color-accent-solid-hover: var(--accent-solid-hover);
+  --color-on-accent: var(--on-accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-line: var(--accent-line);
+
+  --color-positive: var(--positive);
+  --color-positive-soft: var(--positive-soft);
+  --color-owe: var(--owe);
+  --color-owe-soft: var(--owe-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+
+  --shadow-card: var(--shadow-card);
+}
+
+html {
+  color-scheme: light;
+}
+html.dark {
+  color-scheme: dark;
+}
+
+/*
+ * Fieldsets default to min-width: min-content, so a horizontally scrolling row inside one
+ * (e.g. the trip date strip) stretches the whole form past the screen edge.
+ */
+fieldset {
+  min-width: 0;
+}
+
+body {
+  background: var(--canvas);
+  color: var(--fg);
+}
+
+/* Selectable pill (filters, categories, people). Selected via aria-pressed, or data-active for non-toggle pills. */
+@utility chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex-shrink: 0;
+  white-space: nowrap;
+  border-radius: 9999px;
+  border-width: 1px;
+  border-color: var(--line-strong);
+  background-color: var(--surface);
+  color: var(--fg-2);
+  padding: 0.375rem 0.75rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 500;
+  transition: background-color 150ms, border-color 150ms, color 150ms;
+  &:hover {
+    background-color: var(--surface-hover);
+  }
+  &[aria-pressed="true"],
+  &[data-active="true"] {
+    border-color: var(--accent-line);
+    background-color: var(--accent-soft);
+    color: var(--accent);
+  }
+}
+
+/* Shared form control look for <input>, <select>, <textarea>. */
+@utility field {
+  width: 100%;
+  border-radius: 0.5rem;
+  border-width: 1px;
+  border-color: var(--line-strong);
+  background-color: var(--surface);
+  color: var(--fg);
+  padding: 0.5rem 0.75rem;
+  transition: border-color 150ms, box-shadow 150ms;
+  &::placeholder {
+    color: var(--fg-subtle);
+  }
+  &:focus {
+    outline: none;
+    border-color: var(--accent-line);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-line) 25%, transparent);
+  }
+  &[aria-invalid="true"] {
+    border-color: var(--danger);
+  }
+}
+
+/* The one card look: every panel (and <Card>) uses this, so corners and borders stay consistent. */
+@utility surface {
+  background-color: var(--surface);
+  border-radius: 1rem;
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-card);
+}
+
+/* Lets a row's hover background reach past its container's padding, without shifting its content. */
+@utility bleed {
+  margin-inline: -0.5rem;
+  width: calc(100% + 1rem);
+}
+
+/*
+ * Page side padding that also clears an iPhone's notch in landscape (viewport-fit=cover lets the
+ * page run under it). The insets are 0 on devices without one.
+ * A plain class, not an @utility: Tailwind silently dropped the @utility version (with its nested
+ * @media), which left every page with no side padding.
+ */
+@layer components {
+  .page-x {
+    padding-left: max(1rem, env(safe-area-inset-left));
+    padding-right: max(1rem, env(safe-area-inset-right));
+  }
+  @media (width >= 40rem) {
+    .page-x {
+      padding-left: max(1.5rem, env(safe-area-inset-left));
+      padding-right: max(1.5rem, env(safe-area-inset-right));
+    }
+  }
+}
+
+/* Scrollable but without a visible scrollbar (e.g. chip rows, where it would cover the items). */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Keyboard focus ring that works on any background in both themes. */
+@utility focus-ring {
+  &:focus-visible {
+    outline: 2px solid var(--accent-line);
+    outline-offset: 2px;
+  }
+}
+
+/* Brand hero panel: green gradient with soft glow, white text, rounded with a soft shadow. */
+@utility hero {
+  position: relative;
+  overflow: hidden;
+  color: #ffffff;
+  border-radius: 1.5rem;
+  box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+  background:
+    radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--brand-glow) 45%, transparent) 0%, transparent 55%),
+    radial-gradient(80% 70% at 0% 100%, rgb(255 255 255 / 0.10) 0%, transparent 60%),
+    linear-gradient(135deg, var(--brand-from), var(--brand-to));
+}
+
+/* Translucent button on top of .hero */
+@utility hero-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  height: 2.5rem;
+  padding: 0 1rem;
+  border-radius: 0.75rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #ffffff;
+  background-color: rgb(255 255 255 / 0.16);
+  border: 1px solid rgb(255 255 255 / 0.22);
+  transition: background-color 150ms;
+  &:hover {
+    background-color: rgb(255 255 255 / 0.24);
+  }
+  &:focus-visible {
+    outline: 2px solid #ffffff;
+    outline-offset: 2px;
+  }
+}
+
+/* Solid white button on top of .hero (primary action) */
+@utility hero-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  height: 2.5rem;
+  padding: 0 1rem;
+  border-radius: 0.75rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--brand-from);
+  background-color: #ffffff;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.12);
+  transition: transform 150ms;
+  &:hover {
+    transform: translateY(-1px);
+  }
+  &:focus-visible {
+    outline: 2px solid #ffffff;
+    outline-offset: 2px;
+  }
+}

@@ -1,0 +1,145 @@
+rules_version = '2';
+
+// Data model: see src/lib/types/index.ts.
+// Deploy: npm run deploy:rules
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+    function groupData(groupId) { return get(/databases/$(database)/documents/groups/$(groupId)).data; }
+    function isMember(groupId) { return signedIn() && me() in groupData(groupId).memberIds; }
+    function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+
+    // ---- invites/{code}: look up a code you were given; never list them ----
+    match /invites/{code} {
+      allow get: if signedIn();
+      allow list: if false;
+      // Created with the group, by its creator (getAfter sees the group written in the same batch).
+      // Create-only: a clashing code fails instead of overwriting another group's invite.
+      allow create: if signedIn()
+        && request.resource.data.createdBy == me()
+        && getAfter(/databases/$(database)/documents/groups/$(request.resource.data.groupId)).data.createdBy == me()
+        && getAfter(/databases/$(database)/documents/groups/$(request.resource.data.groupId)).data.inviteCode == code;
+      allow update: if false;
+      allow delete: if signedIn() && groupData(resource.data.groupId).createdBy == me();
+    }
+
+    // ---- groups/{groupId} ----
+    match /groups/{groupId} {
+      function isActiveMember() { return signedIn() && me() in resource.data.memberIds; }
+      function isOwner() { return signedIn() && resource.data.createdBy == me(); }
+      function next() { return request.resource.data; }
+      function membersChangedOnly(uid) { return next().members.diff(resource.data.members).affectedKeys().hasOnly([uid]); }
+      function shares(d) { return d.get('cashShares', {}); }
+      // Whose cash wallet someone uses: the one shared with them, or their own
+      function walletOf(d, uid) { return shares(d).get(uid, uid); }
+      // Adding uid to the wallet you use
+      function sharedIn(uid) {
+        return shares(next()).diff(shares(resource.data)).affectedKeys().hasOnly([uid])
+          && shares(next())[uid] == walletOf(resource.data, me())
+          && uid != shares(next())[uid]
+          && uid in resource.data.memberIds
+          && !(uid in shares(resource.data).values());
+      }
+      // Taking uid off a shared wallet: yourself, or someone in the wallet you use
+      function sharedOut(uid) {
+        return shares(next()).diff(shares(resource.data)).affectedKeys().hasOnly([uid])
+          && (uid == me() || shares(resource.data)[uid] == walletOf(resource.data, me()));
+      }
+
+      // Works for the dashboard query (memberIds array-contains your uid)
+      allow read: if isActiveMember();
+
+      allow create: if signedIn()
+        && next().createdBy == me()
+        && next().memberIds == [me()]
+        && next().members.keys().hasOnly([me()])
+        && next().members[me()].status == 'active'
+        && next().currency is string && next().currency.size() == 3
+        && next().inviteCode is string;
+
+      // Members edit the details
+      allow update: if isActiveMember()
+        && changed().hasOnly(['name', 'description', 'category', 'startDate', 'endDate', 'updatedAt']);
+
+      // Renaming yourself (from Profile): only your own name, nothing else about you or anyone
+      allow update: if isActiveMember()
+        && changed().hasOnly(['members', 'updatedAt'])
+        && membersChangedOnly(me())
+        && next().members[me()].diff(resource.data.members[me()]).affectedKeys().hasOnly(['displayName'])
+        && next().members[me()].displayName is string
+        && next().members[me()].displayName.size() > 0
+        && next().members[me()].displayName.size() <= 50;
+
+      // Joining: add only yourself, proving you have the invite code
+      allow update: if signedIn() && !(me() in resource.data.memberIds)
+        && changed().hasOnly(['memberIds', 'members', 'updatedAt'])
+        && next().memberIds.hasAll(resource.data.memberIds)
+        && next().memberIds.size() == resource.data.memberIds.size() + 1
+        && me() in next().memberIds
+        && membersChangedOnly(me())
+        && next().members[me()].status == 'active'
+        && next().members[me()].joinCode == resource.data.inviteCode;
+
+      // Sharing a cash wallet: anyone using a wallet adds one member to it — someone not already in a
+      // shared wallet (not using one, not sharing their own), so there's never a chain
+      allow update: if isActiveMember()
+        && changed().hasOnly(['cashShares', 'updatedAt'])
+        && shares(next()).keys().size() == shares(resource.data).keys().size() + 1
+        && sharedIn(shares(next()).keys().removeAll(shares(resource.data).keys())[0]);
+
+      // Leaving a shared wallet, or anyone using it taking someone off it (never its owner — it's theirs)
+      allow update: if isActiveMember()
+        && changed().hasOnly(['cashShares', 'updatedAt'])
+        && shares(next()).keys().size() == shares(resource.data).keys().size() - 1
+        && sharedOut(shares(resource.data).keys().removeAll(shares(next()).keys())[0]);
+
+      // The owner removes someone else; they stay in members as 'left'
+      allow update: if isOwner()
+        && changed().hasOnly(['memberIds', 'members', 'updatedAt'])
+        && resource.data.memberIds.hasAll(next().memberIds)
+        && next().memberIds.size() == resource.data.memberIds.size() - 1
+        && me() in next().memberIds;
+
+      allow delete: if isOwner();
+
+      // ---- expenses: any active member reads and writes them ----
+      match /expenses/{expenseId} {
+        function validExpense() {
+          let e = request.resource.data;
+          return e.amount is int && e.amount > 0
+            && e.currency is string && e.currency.size() == 3
+            && e.type in ['regular', 'prepaid']
+            && e.split.type in ['equal', 'exact', 'percent']
+            && e.dates is list
+            && (e.base == null
+                || (e.base.currency == groupData(groupId).currency && e.base.amount is int && e.base.shares is map));
+        }
+
+        allow read: if isMember(groupId);
+        allow create: if isMember(groupId) && validExpense()
+          && request.resource.data.createdBy == me()
+          && request.resource.data.paidBy in groupData(groupId).memberIds;
+        allow update: if isMember(groupId) && validExpense()
+          && request.resource.data.createdBy == resource.data.createdBy
+          && (request.resource.data.paidBy == resource.data.paidBy
+              || request.resource.data.paidBy in groupData(groupId).memberIds);
+        allow delete: if isMember(groupId);
+      }
+
+      // ---- members/{uid}/cashEntries: uid's wallet — private to whoever uses it ----
+      // (its owner, and anyone it's shared with; while you use someone's, yours is closed)
+      match /members/{uid}/cashEntries/{entryId} {
+        function usesWallet() { return isMember(groupId) && groupData(groupId).get('cashShares', {}).get(me(), me()) == uid; }
+        allow read, delete: if usesWallet();
+        allow create: if usesWallet()
+          && request.resource.data.type in ['topup', 'adjust']
+          && request.resource.data.amount is int
+          && request.resource.data.currency is string
+          && request.resource.data.by == me();
+        allow update: if false;
+      }
+    }
+  }
+}
